@@ -1,0 +1,47 @@
+v1.1 test results
+
+Confirmed by the user in real slicers (v0.9 P2S project)
+- Bambu Studio and OrcaSlicer: filament changes appear when slicing, and print settings carry
+  over. That file is still produced when "Include the Bambu Lab P2S 0.4 nozzle printer profile"
+  is ticked.
+
+Built-in self-test (Settings > Run self-test; also run in Node 22 and headless Chrome): 18/18 pass
+- Parsing, name matching ("Blue"/"Ice Blue", "White"/"Jade White"), same-filament swaps,
+  describe files without colour codes, unmatched-name fallback, colour bands, layer Z formula.
+- Purge formula reproduces Bambu Studio's own template table exactly.
+- Template resizes to 2, 4 and 7 slots.
+- Printer-neutral 3MF builds and verifies: placeholder printer, no printer-profile settings,
+  no start G-code, no P2S compatibility tag.
+- Optional P2S-profile 3MF builds and verifies with the flagged layer-height overrides.
+
+Edge cases, each built and verified in both modes (printer-neutral and P2S)
+- 0.04 mm layers / 0.12 mm first layer; single filament with no swaps; 16 filaments and
+  15 swaps; custom print settings; ASCII STL with its bottom at Z 5 mm; 270 mm model on a
+  256 mm bed (exported with a warning).
+
+Synthetic HueForge reliefs (120 x 150 mm, 7 filaments, 7 swaps)
+- 452,700 triangles: read 0.2 s, 3MF built 0.7 s (3.3 MB).
+- 2,456,300 triangles: read 0.7 s, 3MF built 3.4 s (18.3 MB, 170 MB mesh XML streamed).
+
+v1.1 additions (headless Chrome)
+- Preview opens in Flat; with Inspect on, Flat is the pressed view.
+- Changing slot 2's colour shows "Reset 1 colour" and a "changed" mark; reset restores #5C5C5C.
+- With Inspect off, changing a guessed colour shows "1 colour changed from the describe file" with
+  "Reset colours"; reset brings the guessed colour back into the colour box.
+- An export after a colour edit carries the edited colour into the 3MF. No console errors.
+
+Browser (headless Chrome, page opened from file://)
+- STL chosen alone: describe.txt slot highlighted, "Now choose the describe.txt saved with
+  Owl_portrait.stl." shown, nothing else appears until both files are in.
+- describe.txt chosen alone: "Now choose the STL that goes with …" shown.
+- Both files: compact picker, preview, summary, Export 3MF. Inspect tick box reveals the layer
+  scrubber, preview modes, colour plan and slot list.
+- Describe file without colour codes: colour box shown with Inspect off.
+- Two pairs dropped together: paired by name, Export all as ZIP offered.
+- Exports in both modes passed the independent Node verification. No console errors.
+- Layout checked at 1440 x 960 and 390 x 844 (phone). Offline cache registers over http.
+
+Please confirm in the slicers (new default, printer-neutral)
+- Open an export in Bambu Studio and in OrcaSlicer, pick your printer from the list, then check
+  that the layer height (for example 0.08) and first layer (0.16) are still set, the filament
+  colours are right, and each filament change shows in the sliced preview.

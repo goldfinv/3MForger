@@ -1,0 +1,59 @@
+v1.1 — Flat preview by default, colour reset
+- The preview now opens in Flat view (the filament printed on top at each point). Blended and 3D
+  are still under "Inspect layers and colours"; Flat is listed first there.
+- "Reset colours" appears as soon as a filament colour is changed: next to the colour strip, and
+  as "Reset N colours" above the slot list when Inspect is on. Changed slots are marked
+  "changed", with the describe-file colour in the tooltip.
+
+v1.0 — printer-neutral 3MF, simpler two-file flow
+
+Export
+- The 3MF no longer carries a printer profile by default. Printer settings, start/end G-code,
+  machine limits and the P2S compatibility tag are removed; process and filament settings,
+  filament colours, purge volumes and the filament changes stay. Bambu Studio and OrcaSlicer
+  open it on a placeholder printer called "Select your printer"; pick yours and everything else
+  stays. Checked against both slicers' loading code: with no printer named, they build a
+  placeholder, and process/filament settings from the file carry no printer restriction, so they
+  stay selected when you switch printer.
+- The v0.9 P2S project (tested in both slicers) is still available: Settings > "Include the
+  Bambu Lab P2S 0.4 nozzle printer profile".
+- New bed size setting (default 256 x 256 mm) to centre the model and place the prime tower.
+- The plain geometry-only 3MF option was removed; the project 3MF covers it.
+- The verifier now also checks that no printer-profile settings are left in a printer-neutral
+  file and that the filament variant arrays pass Bambu Studio's validity rule.
+
+Interface
+- Two clear file slots: 1 STL model, 2 describe.txt. Choosing or dropping one highlights the
+  other and says which file is still needed. Files can still be dropped together.
+- Layer preview controls (Blended/Flat/3D, layer scrubber, colour plan, slot list) are behind an
+  optional "Inspect layers and colours" tick box. The default view is the preview, a short
+  summary and the Export button.
+- Problems that need a decision (ambiguous names, missing colour codes) still appear in a box
+  with the controls to fix them, even when Inspect is off.
+- "After exporting" checklist explains the slicer steps.
+
+v0.9 — export fixes, faster engine, simpler interface
+- Layer heights and Workbench print settings now survive opening the project (listed in
+  different_settings_to_system, which both slicers use to decide what to keep).
+- Purge volumes recalculated for the HueForge colours with Bambu Studio's formula.
+- More than 4 filaments supported; invalid "rectilinear" pattern key fixed; fine layers below the
+  printer minimum handled; large models no longer block export.
+- Orca export switched to the Bambu-format project Orca opens natively.
+- Smarter name matching ("Blue" vs "Ice Blue"), filament lines without colour codes accepted.
+- STL reading about 5x faster; streamed mesh writing; every file verified before download.
+- New layout with preview, colour plan, stack-strip scrubber and settings panel.
+
+v0.8 — Bambu template simplification and advisory filament review
+- Removed the optional external Bambu 3MF template upload. Bambu exports always use the bundled P2S 0.4 mm template.
+- Ambiguous filament matching became advisory; the first matching filament is selected automatically.
+- Unmatched labels use the first listed filament as a reported fallback.
+- Validation warnings no longer disable export.
+
+v0.7 — Bambu Studio template export
+- Bambu Studio project export by cloning the bundled P2S 0.4 mm template: mesh, plate bounds,
+  thumbnails, filament colours, starting extruder and per-layer tool changes.
+
+v0.6 — HueForge shell defaults (0 top / 0 bottom shell layers)
+
+v0.5 — troubleshooting workbench: STL/description parsing, label mapping, swap retention,
+diagnostics, preview, batch conversion, presets and 3MF validation.

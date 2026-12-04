@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1B2028">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>HueForge 3MF Workbench</title>
+<style>
+:root{
+  --bg:#1B2028; --panel:#232A35; --raise:#2B3341; --line:#3A4453; --line-soft:#2F3846;
+  --text:#E7EBF1; --muted:#9BA6B6; --faint:#6F7A8B; --stage:#161B22;
+  --ok:#7CC79A; --warn:#E9B44C; --bad:#F07A6E;
+  --display:"Bahnschrift","DIN Alternate","DIN 2014","Barlow Semi Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  --r-lg:12px; --r-md:8px; --r-sm:5px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--body)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.hidden,[hidden]{display:none!important}
+
+/* ---- header ---- */
+.top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line-soft)}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:0}
+.brand h1{font:600 21px/1.1 var(--display);letter-spacing:.01em;margin:0;white-space:nowrap}
+.brand p{margin:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .spacer{flex:1}
+.ver{font:500 12px var(--display);color:var(--faint)}
+
+/* ---- buttons ---- */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--raise);color:var(--text);padding:8px 14px;border-radius:var(--r-md);cursor:pointer;font-weight:550;white-space:nowrap}
+.btn:hover{border-color:#566276}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:650;padding:10px 20px}
+.btn.primary:hover{background:#fff}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.quiet:hover{color:var(--text);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{width:16px;height:16px;flex:none}
+
+/* ---- file picker ---- */
+.wrap{max-width:1500px;margin:0 auto;padding:20px 24px 130px}
+.picker{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:24px 24px 18px;margin-bottom:20px}
+.picker h2{font:600 24px/1.2 var(--display);margin:0 0 6px}
+.picker .lede{margin:0 0 18px;color:var(--muted);max-width:68ch}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fslot{display:flex;align-items:center;gap:16px;text-align:left;padding:20px;border:1.5px dashed #4E5A6C;border-radius:var(--r-lg);background:transparent;cursor:pointer;min-height:104px;min-width:0;transition:border-color .15s,background .15s}
+.fslot:hover,body.dragging .fslot{border-color:var(--text);background:#202733}
+.fslot .badge{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 17px var(--display);border:1.5px solid #5A6678;flex:none}
+.fslot .fs-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fslot .fs-kind{font:600 18px/1.2 var(--display)}
+.fslot .fs-file{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fslot .fs-act{font-weight:650;padding:8px 16px;border-radius:var(--r-md);background:var(--text);color:var(--bg);white-space:nowrap}
+.fslot.done{border-style:solid;border-color:var(--line)}
+.fslot.done .badge{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.fslot.done .fs-file{color:var(--text)}
+.fslot.done .fs-act{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:550}
+.fslot.need{border-color:var(--warn);background:rgba(233,180,76,.07)}
+.fslot.need .badge{border-color:var(--warn);color:var(--warn)}
+.fslot.pulse{animation:pulse 1.2s ease-out 2}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(233,180,76,.55)}100%{box-shadow:0 0 0 14px rgba(233,180,76,0)}}
+.picker-msg{margin:14px 2px 0;font-size:13.5px;color:var(--muted);min-height:20px}
+.picker-msg.warn{color:var(--warn);font-weight:600}
+.picker-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.picker-foot:empty{display:none}
+.picker-foot .spacer{flex:1}
+.picker.compact{padding:12px 14px}
+.picker.compact h2,.picker.compact .lede{display:none}
+.picker.compact .slots{gap:10px}
+.picker.compact .fslot{min-height:0;padding:10px 12px;gap:12px}
+.picker.compact .badge{width:26px;height:26px;font-size:14px}
+.picker.compact .fs-kind{font-size:13px;color:var(--muted);font-family:var(--body);font-weight:500}
+.picker.compact .fs-act{padding:5px 12px;font-size:13px}
+.picker.compact .picker-msg{margin-top:8px}
+.picker.compact .picker-msg:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;cursor:pointer;max-width:280px}
+.chip span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--raise);border-color:#6C7889}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+.dot.busy{background:transparent;border:2px solid var(--muted);border-right-color:transparent;animation:spin .8s linear infinite;width:10px;height:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chip.inc{border-style:dashed;color:var(--muted)}
+
+/* ---- workspace ---- */
+.work{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:20px}
+.work:not(.inspect) .insp{display:none!important}
+.facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 28px;margin:0 0 14px}
+.facts dt{color:var(--muted);font-size:12.5px}
+.facts dd{margin:0;font:600 16px var(--display);font-variant-numeric:tabular-nums}
+.mini{display:flex;height:14px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:6px}
+.mini i{display:block;height:100%}
+.inspect-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+.attn{margin-top:14px;border:1px solid var(--warn);border-radius:var(--r-md);padding:10px 12px}
+.attn p{margin:0 0 8px;font-size:13px}
+.attn .fils li{padding:4px 0}
+.colnote{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--muted)}
+.colnote .sws{display:inline-flex;gap:3px}
+.btn.small{padding:4px 10px;font-size:13px}
+.next{margin:6px 0 0;padding:0;list-style:none;counter-reset:n;font-size:13.5px}
+.next li{counter-increment:n;display:grid;grid-template-columns:26px 1fr;gap:8px;padding:5px 0;color:var(--muted)}
+.next li::before{content:counter(n);width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px var(--display);color:var(--text)}
+.next b{color:var(--text);font-weight:600}
+.next-title{font:600 15px var(--display);margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line-soft)}
+.panel{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--r-lg);min-width:0}
+.panel-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line-soft)}
+.panel-head h2{font:600 17px/1.2 var(--display);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel-head .spacer{flex:1}
+.dims{color:var(--muted);font-size:13px;white-space:nowrap}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-md);padding:2px;gap:2px;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:var(--r-sm);cursor:pointer;color:var(--muted);font-weight:550}
+.seg button[aria-pressed="true"]{background:var(--raise);color:var(--text)}
+
+.stage{position:relative;background:var(--stage);width:100%;height:clamp(300px,calc(100vh - 365px),760px)}
+.work.inspect .stage{height:clamp(280px,calc(100vh - 505px),720px)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.stage.rot canvas{cursor:grab}
+.stage-msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
+.stage-hint{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--faint)}
+
+/* the colour stack scrubber */
+.scrub{padding:16px 18px 18px}
+.scrub-read{display:flex;align-items:center;gap:14px;margin-bottom:10px;min-height:24px;flex-wrap:wrap}
+.scrub-read .lay{font:600 16px var(--display)}
+.scrub-read .z{color:var(--muted)}
+.scrub-read .fil{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.scrub-read .full{margin-left:auto}
+.strip{position:relative;height:30px;border-radius:var(--r-sm);overflow:hidden;display:flex;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.strip i{display:block;height:100%;flex:none}
+.strip .shade{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,rgba(22,27,34,.82) 0 6px,rgba(22,27,34,.7) 6px 12px);pointer-events:none}
+.strip .ticks{position:absolute;inset:0;pointer-events:none}
+.strip .ticks b{position:absolute;top:0;bottom:0;width:1px;background:rgba(0,0,0,.45)}
+.strip input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize}
+.strip input[type=range]::-webkit-slider-runnable-track{height:100%;background:transparent}
+.strip input[type=range]::-moz-range-track{height:100%;background:transparent}
+.strip input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:30px;background:var(--text);border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
+.strip input[type=range]::-moz-range-thumb{width:4px;height:30px;background:var(--text);border:0;border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
+.strip input[type=range]:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.scale{display:flex;justify-content:space-between;color:var(--faint);font-size:12px;margin-top:6px}
+
+/* plan */
+.status{display:flex;gap:10px;align-items:flex-start;padding:12px 18px;border-bottom:1px solid var(--line-soft)}
+.status .dot{margin-top:7px}
+.status details{flex:1;min-width:0}
+.status summary{cursor:pointer;list-style:none;font-weight:600}
+.status summary::-webkit-details-marker{display:none}
+.status summary .more{color:var(--muted);font-weight:400;margin-left:6px}
+.issues{margin:8px 0 2px;padding:0;list-style:none;font-size:13px}
+.issues li{padding:6px 0 6px 14px;border-left:2px solid var(--line);margin:4px 0;color:var(--muted)}
+.issues li.warning{border-color:var(--warn);color:var(--text)}
+.issues li.error{border-color:var(--bad);color:var(--text)}
+.section{padding:14px 18px}
+.section+.section{border-top:1px solid var(--line-soft)}
+.section h3{font:600 15px var(--display);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.section h3 .aside{margin-left:auto;font:400 13px var(--body);color:var(--muted)}
+.plan{list-style:none;margin:0;padding:0}
+.plan li{display:grid;grid-template-columns:68px 64px 18px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 8px;border-radius:var(--r-sm);cursor:pointer}
+.plan li:hover{background:var(--raise)}
+.plan li.on{background:var(--raise);box-shadow:inset 3px 0 0 var(--text)}
+.plan .l{font:600 14px var(--display)} .plan .z{color:var(--muted);font:14px var(--display);font-variant-numeric:tabular-nums}
+.plan .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan .nm small{color:var(--faint);margin-left:6px}
+.sw{width:18px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 0 0 1px rgba(0,0,0,.35);flex:none;display:inline-block}
+.slot{font:500 12px var(--display);color:var(--muted);border:1px solid var(--line);border-radius:var(--r-sm);padding:1px 6px;white-space:nowrap}
+.fils{list-style:none;margin:0;padding:0}
+.fils li{display:grid;grid-template-columns:28px 30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 8px}
+.fils .td{color:var(--muted);font-size:13px;white-space:nowrap}
+.fils input[type=color]{width:26px;height:22px;padding:0;border:0;background:none;cursor:pointer;border-radius:4px}
+.fils input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.fils input[type=color]::-webkit-color-swatch{border:0;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.fils input[type=color]::-moz-color-swatch{border:0;border-radius:4px}
+.fils .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fils .flag{color:var(--warn);font-size:12px;margin-left:6px}
+.map{margin-top:12px;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px}
+.map p{margin:0 0 8px;font-size:13px;color:var(--muted)}
+.map label{display:grid;grid-template-columns:minmax(90px,140px) minmax(0,1fr);gap:10px;align-items:center;padding:4px 0}
+.map label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.map label span em{font-style:normal;color:var(--warn);font-size:12px;display:block}
+select,input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 8px;min-width:0;width:100%}
+.linkish{background:none;border:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0;font-size:13px}
+.linkish:hover{color:var(--text)}
+
+/* ---- export bar ---- */
+.dock{position:fixed;left:0;right:0;bottom:0;background:rgba(27,32,40,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);z-index:5}
+.dock-in{max-width:1500px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dock .fname{min-width:0;flex:1;display:flex;flex-direction:column}
+.dock .fname b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dock .fname span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg .sm{display:none}
+.progress{position:absolute;left:0;top:-1px;height:2px;background:var(--text);width:0;transition:width .2s}
+
+/* ---- settings sheet ---- */
+dialog.sheet{margin:0 0 0 auto;height:100vh;max-height:100vh;width:min(520px,100vw);max-width:100vw;border:0;border-left:1px solid var(--line);padding:0;background:var(--panel);color:var(--text)}
+dialog.sheet::backdrop{background:rgba(10,13,18,.55)}
+.sheet-head{display:flex;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line-soft);position:sticky;top:0;background:var(--panel);z-index:1}
+.sheet-head h2{font:600 19px var(--display);margin:0;flex:1}
+.sheet-body{padding:4px 20px 40px}
+.group{padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.group h3{font:600 15px var(--display);margin:0 0 6px}
+.group p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}
+.check input{margin-top:3px;accent-color:#E7EBF1}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.fields.off{opacity:.45;pointer-events:none}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+pre.log{background:var(--bg);border:1px solid var(--line-soft);border-radius:var(--r-md);padding:10px;max-height:260px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;margin:10px 0 0}
+.tests{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+.tests li{padding:3px 0}
+.tests li.f{color:var(--bad)}
+
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:var(--r-md);font-weight:600;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+
+@media (max-width:1000px){.work{grid-template-columns:1fr}.brand p{display:none}}
+@media (max-width:760px){.slots{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .top{padding-left:14px;padding-right:14px;gap:8px}.brand h1{font-size:18px}.ver{display:none}
+  .wrap{padding:14px 14px 120px}.work{gap:14px}.stage{height:62vw;min-height:240px}
+  .picker{padding:18px 16px 14px}.picker h2{font-size:20px}.fslot{padding:14px;min-height:84px}
+  .facts{grid-template-columns:repeat(3,auto);gap:4px 16px}
+  .panel-head{flex-wrap:wrap;gap:6px 12px}.panel-head .spacer{display:none}.panel-head h2{flex:1 1 auto}.dims{order:3;flex-basis:100%}
+  .plan li{grid-template-columns:64px 66px 18px minmax(0,1fr)}.plan li .slot{display:none}
+  .dock-in{padding:10px 14px;gap:10px}.dock .fname{flex:1 1 100%}
+  .dock #download{flex:1;justify-content:center}.dock #downloadAll{flex:1}.toast{bottom:150px}
+  .dock .fname span{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><h1>HueForge 3MF Workbench</h1><p>STL + describe.txt in, print-ready 3MF with every filament change out.</p></div>
+  <div class="spacer"></div>
+  <span class="ver">v1.1</span>
+  <button class="btn quiet" id="openSettings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</header>
+
+<input id="fileInput" type="file" accept=".stl,.txt" multiple hidden>
+<input id="stlInput" type="file" accept=".stl" hidden>
+<input id="descInput" type="file" accept=".txt,text/plain" hidden>
+
+<main class="wrap">
+  <section class="picker" id="picker" aria-labelledby="pickerTitle">
+    <h2 id="pickerTitle">Choose the two files HueForge saved</h2>
+    <p class="lede">The STL model and its describe.txt. You get one 3MF back with the HueForge layer heights and every filament change already set.</p>
+    <div class="slots">
+      <button class="fslot" id="slotStl" type="button" data-kind="stl">
+        <span class="badge" aria-hidden="true">1</span>
+        <span class="fs-body"><span class="fs-kind">STL model</span><span class="fs-file" id="stlLabel">The .stl file HueForge exported</span></span>
+        <span class="fs-act" id="stlAct">Choose STL</span>
+      </button>
+      <button class="fslot" id="slotDesc" type="button" data-kind="txt">
+        <span class="badge" aria-hidden="true">2</span>
+        <span class="fs-body"><span class="fs-kind">describe.txt</span><span class="fs-file" id="descLabel">The description HueForge saved with it</span></span>
+        <span class="fs-act" id="descAct">Choose describe.txt</span>
+      </button>
+    </div>
+    <p class="picker-msg" id="pickerMsg" role="status" aria-live="polite">You can also drop both files onto this page. Nothing is uploaded.</p>
+    <div class="picker-foot" id="pickerFoot"></div>
+  </section>
+
+  <div class="work hidden" id="work">
+    <section class="panel" aria-label="Preview">
+      <div class="panel-head">
+        <h2 id="projTitle">Project</h2>
+        <span class="dims num" id="projDims"></span>
+        <div class="spacer"></div>
+        <div class="seg insp" role="group" aria-label="Preview view">
+          <button data-view="flat" aria-pressed="true" title="The filament printed on top at each point">Flat</button>
+          <button data-view="blend" aria-pressed="false" title="Approximate finished look, blended by transmission distance">Blended</button>
+          <button data-view="3d" aria-pressed="false" title="Tilted relief, height exaggerated">3D</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="canvas" aria-label="Model preview"></canvas>
+        <div class="stage-msg hidden" id="stageMsg"></div>
+        <div class="stage-hint hidden" id="stageHint">Drag to rotate, scroll to zoom</div>
+      </div>
+      <div class="scrub insp">
+        <div class="scrub-read" aria-live="polite">
+          <span class="lay num" id="readLayer">Layer –</span>
+          <span class="z num" id="readZ"></span>
+          <span class="fil" id="readFil"></span>
+          <button class="linkish full" id="showAll">Show whole print</button>
+        </div>
+        <div class="strip" id="strip">
+          <div id="stripBands" style="display:flex;width:100%;height:100%"></div>
+          <div class="ticks" id="stripTicks"></div>
+          <div class="shade" id="stripShade"></div>
+          <input type="range" id="layerRange" min="0" max="1" value="1" step="1" aria-label="Preview up to layer">
+        </div>
+        <div class="scale num"><span>0 mm</span><span id="scaleTop"></span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Summary">
+      <div class="status" id="status"></div>
+      <div class="section">
+        <dl class="facts">
+          <div><dt>Layers</dt><dd id="factLayers">–</dd></div>
+          <div><dt>Filaments</dt><dd id="factFils">–</dd></div>
+          <div><dt>Filament changes</dt><dd id="factSwaps">–</dd></div>
+        </dl>
+        <div class="mini" id="miniStrip" aria-hidden="true"></div>
+        <div id="colourNote"></div>
+        <div id="attention"></div>
+        <div class="inspect-box">
+          <label class="check"><input type="checkbox" id="inspect"><span>Inspect layers and colours<small>Step through the layers, switch the preview, correct colours and slot matching. Not needed to export.</small></span></label>
+        </div>
+        <div id="nextSteps"></div>
+      </div>
+      <div class="section insp">
+        <h3>Filament changes <span class="aside num" id="planAside"></span></h3>
+        <ol class="plan" id="plan"></ol>
+      </div>
+      <div class="section insp">
+        <h3>Filament slots <span class="aside" id="filsAside">click a colour to correct it</span></h3>
+        <ul class="fils" id="fils"></ul>
+        <div id="mapBox"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="dock hidden" id="dock">
+  <div class="progress" id="progress"></div>
+  <div class="dock-in">
+    <div class="fname"><b id="fileName">–</b><span id="dockNote"></span></div>
+    <button class="btn" id="downloadAll" hidden>Export all as ZIP</button>
+    <button class="btn primary" id="download" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export 3MF</button>
+  </div>
+</div>
+
+<dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+  <div class="sheet-head"><h2 id="settingsTitle">Settings</h2><button class="btn quiet" id="closeSettings">Done</button></div>
+  <div class="sheet-body">
+    <div class="group">
+      <h3>Printer profile</h3>
+      <label class="check"><input type="checkbox" id="useP2S"><span>Include the Bambu Lab P2S 0.4 nozzle printer profile<small>Off (recommended): the 3MF has no printer profile, so it suits any printer. Bambu Studio and OrcaSlicer open it with a placeholder printer called "Select your printer"; pick yours and the settings and filament changes stay. On: the project opens straight onto the P2S.</small></span></label>
+      <div class="fields" id="bedFields"><label>Bed width (mm)<input type="number" id="bedW" min="50" max="1000"></label><label>Bed depth (mm)<input type="number" id="bedD" min="50" max="1000"></label></div>
+      <p style="margin:8px 0 12px" id="bedNote">Used only to centre the model and place the prime tower.</p>
+      <p style="margin:0 0 6px">Process and filament values come from the bundled template:</p>
+      <dl class="kv" id="tplInfo"><dt>Process</dt><dd>Loading…</dd></dl>
+    </div>
+    <div class="group">
+      <h3>Purge</h3>
+      <label class="check"><input type="checkbox" id="recalcPurge" checked><span>Recalculate purge volumes for the HueForge colours<small>Uses Bambu Studio's own colour formula. Off keeps the template's table, which was made for its four example colours.</small></span></label>
+      <div class="fields" style="grid-template-columns:1fr 1fr"><label>Purge multiplier<input type="number" id="flushMult" min="0" max="3" step="0.05"></label><div class="muted" style="font-size:12.5px;align-self:end" id="flushNote"></div></div>
+    </div>
+    <div class="group">
+      <h3>Print settings</h3>
+      <label class="check"><input type="radio" name="psMode" value="keep" id="psKeep" checked><span>Use the recommended HueForge process settings<small>From the bundled template, with the HueForge layer and first-layer heights.</small></span></label>
+      <label class="check"><input type="radio" name="psMode" value="apply" id="psApply"><span>Use these settings instead</span></label>
+      <div class="fields off" id="psFields">
+        <label>Wall loops<input type="number" id="wallLoops" min="0" max="8"></label>
+        <label>Infill density (%)<input type="number" id="infillDensity" min="0" max="100"></label>
+        <label>Top shell layers<input type="number" id="topShellLayers" min="0" max="30"></label>
+        <label>Bottom shell layers<input type="number" id="bottomShellLayers" min="0" max="30"></label>
+        <label>Internal solid infill<select id="solidPattern"><option value="zig-zag">Rectilinear</option><option value="monotonic">Monotonic</option><option value="alignedrectilinear">Aligned rectilinear</option></select></label>
+        <label>Top surface<select id="topSurfacePattern"><option value="monotonicline">Monotonic line</option><option value="monotonic">Monotonic</option><option value="zig-zag">Rectilinear</option><option value="alignedrectilinear">Aligned rectilinear</option></select></label>
+        <label>Bottom surface<select id="bottomSurfacePattern"><option value="monotonic">Monotonic</option><option value="zig-zag">Rectilinear</option><option value="alignedrectilinear">Aligned rectilinear</option></select></label>
+        <label>Wall generator<select id="wallGenerator"><option value="arachne">Arachne</option><option value="classic">Classic</option></select></label>
+        <label>Ensure vertical shell thickness<select id="verticalShell"><option value="enabled">All</option><option value="partial">Partial</option><option value="disabled">None</option></select></label>
+        <label>Outer wall speed (mm/s)<input type="number" id="outerSpeed" min="10" max="500"></label>
+        <label>Top surface speed (mm/s)<input type="number" id="topSpeed" min="10" max="500"></label>
+        <label>First layer speed (mm/s)<input type="number" id="firstSpeed" min="5" max="200"></label>
+      </div>
+    </div>
+    <div class="group">
+      <h3>File name</h3>
+      <div class="fields" style="grid-template-columns:1fr"><label>Suffix added to the STL name<input type="text" id="suffix" maxlength="40"></label></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="saveDefaults">Save as my defaults</button><button class="btn quiet" id="resetDefaults">Reset to recommended</button></div>
+    </div>
+    <div class="group">
+      <h3>Diagnostics</h3>
+      <p>The report lists the inputs, mapping, checks and what was written to the project.</p>
+      <div class="row"><button class="btn" id="runTests">Run self-test</button><button class="btn" id="downloadReport">Download report</button><button class="btn quiet" id="copyLog">Copy log</button></div>
+      <ul class="tests" id="testOut"></ul>
+      <pre class="log" id="log"></pre>
+    </div>
+    <div class="group" style="border:0">
+      <h3>Good to know</h3>
+      <p>Everything runs in this browser tab; nothing is uploaded. Swaps to the filament that is already loaded are kept as written. The preview colours approximate HueForge's blending; the slicer preview is the final word. This tool makes a 3MF project, not G-code.</p>
+    </div>
+  </div>
+</dialog>
+
+<script src="template-data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
